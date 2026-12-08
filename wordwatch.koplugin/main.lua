@@ -31,6 +31,9 @@ local WordWatch = WidgetContainer:extend({
 function WordWatch:init()
 	self.generation = 0
 	self.ui.menu:registerToMainMenu(self)
+	if self.ui.highlight then
+		self:addToHighlightDialog()
+	end
 	local path = DataStorage:getSettingsDir() .. "/wordwatch.sqlite3"
 	local store, err = Store.open(path)
 	if not store then
@@ -332,6 +335,24 @@ function WordWatch:showStatus(row, on_change)
 	UIManager:show(dialog)
 end
 
+-- The same button serves the dictionary popup and the selection menu.
+function WordWatch:button(word, close)
+	local row = self:find(word)
+	local watching = row and row.status == "active"
+	return {
+		id = "wordwatch",
+		text = watching and T(_("Watched: %1"), row.count) or _("Watch word"),
+		callback = function()
+			if watching then
+				self:showStatus(row)
+			else
+				close()
+				self:watch(word)
+			end
+		end,
+	}
+end
+
 function WordWatch:onDictButtonsReady(popup, buttons)
 	if popup.is_wiki or popup.is_wiki_fullpage then
 		return
@@ -343,22 +364,32 @@ function WordWatch:onDictButtonsReady(popup, buttons)
 	if not word then
 		return
 	end
-	local row = self:find(word)
-	local watching = row and row.status == "active"
 	table.insert(buttons, 1, {
-		{
-			id = "wordwatch",
-			text = watching and T(_("Watched: %1"), row.count) or _("Watch word"),
-			callback = function()
-				if watching then
-					self:showStatus(row)
-				else
-					popup:onClose()
-					self:watch(word)
-				end
-			end,
-		},
+		self:button(word, function()
+			popup:onClose()
+		end),
 	})
+end
+
+-- Selecting with a drag opens the selection menu instead of the dictionary,
+-- e.g. for a French "l'homme". The button shows only for a single word.
+function WordWatch:addToHighlightDialog()
+	-- Sorts just before "12_search", the menu's last entry.
+	self.ui.highlight:addToHighlightDialog("11_wordwatch", function(highlight)
+		local text = highlight.selected_text and highlight.selected_text.text or ""
+		local word = self.store and (self.language or English).normalize(text)
+		if not word then
+			return {
+				text = _("Watch word"),
+				show_in_highlight_dialog_func = function()
+					return false
+				end,
+			}
+		end
+		return self:button(word, function()
+			highlight:onClose()
+		end)
+	end)
 end
 
 function WordWatch:exportTo(kind)

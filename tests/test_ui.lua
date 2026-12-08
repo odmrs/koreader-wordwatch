@@ -179,9 +179,15 @@ local function harness(options)
 	function view:drawHighlightRect(_, _, _, rect, drawer)
 		drawn[#drawn + 1] = { rect = rect, drawer = drawer }
 	end
+	local highlight_buttons = {}
+	local highlight = {}
+	function highlight:addToHighlightDialog(key, make)
+		highlight_buttons[key] = make
+	end
 	local plugin = WordWatch:new({
 		ui = {
 			view = view,
+			highlight = highlight,
 			document = {
 				file = book,
 				getScreenBoxesFromPositions = function(_, a)
@@ -207,6 +213,22 @@ local function harness(options)
 		dirty = dirty,
 		modules = modules,
 	}
+	-- Build the selection menu's Word Watch button for the selected text.
+	function h.selection(text)
+		local closed = false
+		local this = {
+			selected_text = { text = text },
+			onClose = function()
+				closed = true
+			end,
+		}
+		local _, make = next(highlight_buttons)
+		local button = make(this)
+		local visible = not button.show_in_highlight_dialog_func or button.show_in_highlight_dialog_func()
+		return visible and button or nil, function()
+			return closed
+		end
+	end
 	function h.paint()
 		for i = #drawn, 1, -1 do
 			drawn[i] = nil
@@ -472,6 +494,22 @@ return function(test, equal)
 		equal(rows[1].word, "homme")
 		equal(rows[1].language, "fr")
 		equal(h.buttons("homme")[1][1].text, "Watched: 0")
+		h.cleanup()
+	end)
+
+	test("a word selected with the selection menu can be watched", function()
+		local h = harness({ language = "fr" })
+		h.plugin:onReaderReady()
+		h.run()
+		local button, closed = h.selection("L’homme")
+		assert(button, "no Watch word button for a single selected word")
+		equal(button.text, "Watch word")
+		button.callback()
+		assert(closed(), "selection menu stayed open")
+		h.run()
+		equal(assert(h.plugin.store:list())[1].word, "homme")
+		equal(h.selection("homme").text, "Watched: 0")
+		equal(h.selection("l'homme et la femme"), nil)
 		h.cleanup()
 	end)
 

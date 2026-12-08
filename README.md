@@ -46,7 +46,7 @@ To try it, open `wordwatch-quick-test.epub` from the release, a short invented s
 
 ## Use
 
-- **Watch a word:** long-press it, then tap **Watch word** in the dictionary popup.
+- **Watch a word:** long-press it, then tap **Watch word** in the dictionary popup. If you selected it by dragging, as with `l'homme`, the button is in the selection menu.
 - **See watched words on the page:** they are underlined. Turn this off in the menu with **Underline watched words**.
 - **See a count:** long-press the word again; the button shows **Watched: N**. Tap it for details, **Mark learned**, **Stop watching** or **Delete**.
 - **List and export:** main menu → Tools → **Word Watch**. **Watched words** lists everything by count. **Export CSV** and **Export JSON** write a file to KOReader's data folder, in `wordwatch/`.
