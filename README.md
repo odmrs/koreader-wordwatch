@@ -22,6 +22,7 @@ It is an independent community plugin, not part of KOReader and not endorsed by 
 - **Exact form only.** Watching `run` does not count `running` or `ran`, and `he` never matches inside `the`. Internal apostrophes and hyphens are part of the word: `can't` and `self-aware` are words of their own.
 - It does **not** claim that you read or understood a word. It only records what was displayed.
 - Possessives: KOReader's dictionary strips `'s` from a long-pressed word, so pressing `captain's` watches `captain`, and then only `captain` is counted.
+- French: the book's language picks the rules. An elided article or pronoun is split off, so watching `homme` also counts `l'homme`, while `aujourd'hui` stays one word.
 
 ## Compatibility
 
@@ -32,7 +33,7 @@ It is an independent community plugin, not part of KOReader and not endorsed by 
 | Kindle with KOReader v2025.08 | Tested with the quick-test book |
 | Kobo and other devices | Not tested yet; [reports welcome](../../issues) |
 | Scroll mode, two-page view, fixed-layout EPUB, PDF, CBZ, scanned books | Not counted; the menu says why |
-| Languages | English (Latin script) |
+| Languages | English and French; other Latin-script languages use the English rules, untested |
 
 ## Install
 
@@ -41,11 +42,12 @@ It is an independent community plugin, not part of KOReader and not endorsed by 
 3. Unzip it and copy the `wordwatch.koplugin` folder into KOReader's `plugins` folder. On a Kindle that is `koreader/plugins/`.
 4. Restart KOReader.
 
-To try it, open `wordwatch-quick-test.epub` from the release. It is a short invented story that uses the word *lantern* several times.
+To try it, open `wordwatch-quick-test.epub` from the release, a short invented story that uses the word *lantern* several times. `wordwatch-quick-test-fr.epub` does the same in French with *homme*.
 
 ## Use
 
 - **Watch a word:** long-press it, then tap **Watch word** in the dictionary popup.
+- **See watched words on the page:** they are underlined. Turn this off in the menu with **Underline watched words**.
 - **See a count:** long-press the word again; the button shows **Watched: N**. Tap it for details, **Mark learned**, **Stop watching** or **Delete**.
 - **List and export:** main menu → Tools → **Word Watch**. **Watched words** lists everything by count. **Export CSV** and **Export JSON** write a file to KOReader's data folder, in `wordwatch/`.
 
@@ -60,7 +62,7 @@ These are planned but not in this release:
 - Sorting the list by last encounter, and filtering it by book.
 - Dictionary and Vocabulary Builder buttons in the watched-word details. For now, use the dictionary popup itself, which already has KOReader's Add button.
 - Showing counts from earlier tracking rounds after you watch a word again. They are kept in the database, but not listed or exported.
-- Underlining watched words, general-language frequency, scroll mode, other languages and grouping word forms.
+- General-language frequency, scroll mode, more languages and grouping word forms (`lantern` and `lanterns` count separately).
 
 ## Privacy
 

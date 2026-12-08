@@ -63,6 +63,33 @@ return function(test, equal)
 		equal(table.concat(words, "|"), "he|said|watching|the|lantern|and|left")
 	end)
 
+	test("French splits elided articles and pronouns from the word that follows", function()
+		local ok, French = pcall(require, "wordwatch/languages/french")
+		assert(ok, "French is unavailable")
+		equal(French.code, "fr")
+		local text = "L’homme d'accord qu'il aujourd'hui jusqu'à peut-être"
+		local words, sources = {}, {}
+		for i, token in ipairs(French.tokens(text)) do
+			words[i] = token.word
+			sources[i] = text:sub(token.start, token.finish)
+		end
+		equal(table.concat(words, "|"), "homme|accord|il|aujourd'hui|à|peut-être")
+		equal(table.concat(sources, "|"), "homme|accord|il|aujourd'hui|à|peut-être")
+		equal(French.normalize("l'Homme"), "homme")
+		equal(French.normalize("homme"), "homme")
+		equal(english().normalize("l'homme"), "l'homme")
+	end)
+
+	test("A book's language picks its module, and English is the fallback", function()
+		local Languages = require("wordwatch/languages")
+		equal(Languages.forBook("fr").code, "fr")
+		equal(Languages.forBook("fr-CA").code, "fr")
+		equal(Languages.forBook("FR_fr").code, "fr")
+		equal(Languages.forBook("en-GB").code, "en")
+		equal(Languages.forBook(nil).code, "en")
+		equal(Languages.forBook("pt-BR").code, "en")
+	end)
+
 	test("Latin-1 superscripts and fractions never create partial English words", function()
 		local language = english()
 		for _, input in ipairs({ "¹run", "run²", "h³o", "run¼", "run½", "run¾" }) do

@@ -27,6 +27,23 @@ local function harness(options)
 		shown[#shown + 1] = widget
 	end
 	function UIManager:close() end
+	local dirty = {}
+	function UIManager:setDirty(widget, kind, region)
+		dirty[#dirty + 1] = { widget = widget, kind = kind, region = region }
+	end
+	local settings = {}
+	_G.G_reader_settings = {
+		isFalse = function(_, key)
+			return settings[key] == false
+		end,
+		flipNilOrTrue = function(_, key)
+			if settings[key] == nil then
+				settings[key] = false
+			else
+				settings[key] = nil
+			end
+		end,
+	}
 	local function widget()
 		local class = {}
 		function class:new(o)
@@ -89,6 +106,17 @@ local function harness(options)
 			end,
 		},
 		["lua-ljsqlite3/init"] = SQLite,
+		["ui/geometry"] = {
+			new = function(_, rect)
+				function rect.combine(a, b)
+					local x, y = math.min(a.x, b.x), math.min(a.y, b.y)
+					local w = math.max(a.x + a.w, b.x + b.w) - x
+					local h2 = math.max(a.y + a.h, b.y + b.h) - y
+					return { x = x, y = y, w = w, h = h2, combine = a.combine }
+				end
+				return rect
+			end,
+		},
 	}
 	-- The document adapter is replaced too: the page holds whatever the test sets.
 	local page = { supported = options.supported ~= false, words = {} }
@@ -113,7 +141,12 @@ local function harness(options)
 				local rows = {}
 				for _, occurrence in ipairs(words) do
 					if active[occurrence.word] then
-						rows[#rows + 1] = occurrence
+						rows[#rows + 1] = {
+							word = occurrence.word,
+							anchor = occurrence.anchor,
+							start = occurrence.anchor,
+							finish = occurrence.anchor,
+						}
 					end
 				end
 				return rows
@@ -138,10 +171,24 @@ local function harness(options)
 		package.loaded[name] = saved[name]
 	end
 	local registered
+	local drawn, modules = {}, {}
+	local view = { dialog = {} }
+	function view:registerViewModule(name, module)
+		modules[name] = module
+	end
+	function view:drawHighlightRect(_, _, _, rect, drawer)
+		drawn[#drawn + 1] = { rect = rect, drawer = drawer }
+	end
 	local plugin = WordWatch:new({
 		ui = {
-			document = { file = book },
-			doc_props = { display_title = "The Lantern Crossing" },
+			view = view,
+			document = {
+				file = book,
+				getScreenBoxesFromPositions = function(_, a)
+					return { { x = #a, y = 10, w = 20, h = 12 } }
+				end,
+			},
+			doc_props = { display_title = "The Lantern Crossing", language = options.language },
 			menu = {
 				registerToMainMenu = function(_, p)
 					registered = p
@@ -149,7 +196,24 @@ local function harness(options)
 			},
 		},
 	})
-	local h = { plugin = plugin, page = page, shown = shown, queue = queue, dir = dir, registered = registered }
+	local h = {
+		plugin = plugin,
+		page = page,
+		shown = shown,
+		queue = queue,
+		dir = dir,
+		registered = registered,
+		drawn = drawn,
+		dirty = dirty,
+		modules = modules,
+	}
+	function h.paint()
+		for i = #drawn, 1, -1 do
+			drawn[i] = nil
+		end
+		plugin:paintTo({}, 0, 0)
+		return drawn
+	end
 	function h.run()
 		local guard = 0
 		while #queue > 0 do
@@ -249,7 +313,7 @@ return function(test, equal)
 		local menu = {}
 		h.registered:addToMainMenu(menu)
 		local items = menu.wordwatch.sub_item_table_func()
-		assert(items[4].text:find("reflowable EPUB"))
+		assert(items[#items].text:find("reflowable EPUB"))
 		h.cleanup()
 	end)
 
@@ -334,6 +398,80 @@ return function(test, equal)
 		equal(#h.shown, before + 1)
 		buttons[1][1].callback()
 		assert(h.shown[#h.shown].text:find("storage is unavailable"), h.shown[#h.shown].text)
+		h.cleanup()
+	end)
+
+	test("watched words on the page are underlined once the page is read", function()
+		local h = harness()
+		h.plugin:onReaderReady()
+		h.run()
+		equal(h.modules.wordwatch, h.plugin)
+		h.page.words = { { word = "lantern", anchor = "a1" }, { word = "lantern", anchor = "a22" } }
+		h.buttons("lantern")[1][1].callback()
+		h.run()
+		h.plugin:onPageUpdate()
+		h.run()
+		local drawn = h.paint()
+		equal(#drawn, 2)
+		equal(drawn[1].drawer, "underscore")
+		local region = h.dirty[#h.dirty].region
+		equal(region.x, 2)
+		equal(region.w, 3 + 20 - 2)
+		h.cleanup()
+	end)
+
+	test("a page turn drops the old underlines before the new page is read", function()
+		local h = harness()
+		h.plugin:onReaderReady()
+		h.run()
+		h.page.words = { { word = "lantern", anchor = "a1" } }
+		h.buttons("lantern")[1][1].callback()
+		h.run()
+		h.plugin:onPageUpdate()
+		h.run()
+		equal(#h.paint(), 1)
+		h.plugin:onPageUpdate()
+		equal(#h.paint(), 0)
+		h.cleanup()
+	end)
+
+	test("underlining can be turned off from the menu", function()
+		local h = harness()
+		h.plugin:onReaderReady()
+		h.run()
+		h.page.words = { { word = "lantern", anchor = "a1" } }
+		h.buttons("lantern")[1][1].callback()
+		h.run()
+		h.plugin:onPageUpdate()
+		h.run()
+		local menu = {}
+		h.registered:addToMainMenu(menu)
+		local toggle
+		for _, item in ipairs(menu.wordwatch.sub_item_table_func()) do
+			if item.checked_func then
+				toggle = item
+			end
+		end
+		assert(toggle and toggle.checked_func(), "underline toggle missing or off by default")
+		toggle.callback()
+		assert(not toggle.checked_func())
+		equal(#h.paint(), 0)
+		toggle.callback()
+		equal(#h.paint(), 1)
+		h.cleanup()
+	end)
+
+	test("a French book watches the word without its elided article", function()
+		local h = harness({ language = "fr-FR" })
+		h.plugin:onReaderReady()
+		h.run()
+		local buttons = h.buttons("L'homme")
+		buttons[1][1].callback()
+		h.run()
+		local rows = assert(h.plugin.store:list())
+		equal(rows[1].word, "homme")
+		equal(rows[1].language, "fr")
+		equal(h.buttons("homme")[1][1].text, "Watched: 0")
 		h.cleanup()
 	end)
 

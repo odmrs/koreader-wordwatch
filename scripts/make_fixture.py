@@ -13,8 +13,11 @@ def entry(archive, name, content):
     archive.writestr(info, content.encode("utf-8"), compress_type=ZIP_STORED)
 
 
-def build(path):
-    chapters = [
+ENGLISH = {
+    "lang": "en",
+    "title": "The Lantern Crossing",
+    "id": "urn:wordwatch:lantern-crossing:1",
+    "chapters": [
         ("At the lantern shop", [
             "Lantern glass caught the morning light. A second lantern waited by the door.",
             "Watch lantern here. Both appearances above belong to the starting page.",
@@ -28,7 +31,31 @@ def build(path):
             "After dusk, the last lantern marked the gate.",
             "The courier stopped beside a quiet signpost.",
         ]),
-    ]
+    ],
+}
+
+FRENCH = {
+    "lang": "fr",
+    "title": "L’Homme du pont",
+    "id": "urn:wordwatch:homme-du-pont:1",
+    "chapters": [
+        ("La lanterne", [
+            "L’homme tenait une lanterne. Un homme attendait près de la porte.",
+            "Regardez homme ici. Ces mots sont sur la première page.",
+        ]),
+        ("Le pont", [
+            "L'homme traversa le pont. D’accord, dit l’autre homme.",
+            "Les hommes riaient. Aujourd’hui, l'hommage était discret.",
+        ]),
+        ("Le retour", [
+            "Le dernier homme rentra.",
+        ]),
+    ],
+}
+
+
+def build(path, book=ENGLISH):
+    chapters = book["chapters"]
     path.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(path, "w") as archive:
         entry(archive, "mimetype", "application/epub+zip")
@@ -42,17 +69,19 @@ def build(path):
             spine.append(f'<itemref idref="c{n}"/>')
             links.append(f'<li><a href="{name}">{title}</a></li>')
             body = "".join(f"<p>{p}</p>" for p in paragraphs)
-            entry(archive, f"EPUB/{name}", f"""<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+            entry(archive, f"EPUB/{name}", f"""<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="{book['lang']}">
 <head><title>{title}</title></head><body><h1>{title}</h1>{body}</body></html>""")
         entry(archive, "EPUB/nav.xhtml", f"""<html xmlns="http://www.w3.org/1999/xhtml"
 xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head>
 <body><nav epub:type="toc"><ol>{''.join(links)}</ol></nav></body></html>""")
         entry(archive, "EPUB/book.opf", f"""<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:wordwatch:lantern-crossing:1</dc:identifier>
-<dc:title>The Lantern Crossing</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">2025-01-01T00:00:00Z</meta></metadata>
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">{book['id']}</dc:identifier>
+<dc:title>{book['title']}</dc:title><dc:language>{book['lang']}</dc:language><meta property="dcterms:modified">2025-01-01T00:00:00Z</meta></metadata>
 <manifest><item id="nav" properties="nav" href="nav.xhtml" media-type="application/xhtml+xml"/>{''.join(manifest)}</manifest>
 <spine>{''.join(spine)}</spine></package>""")
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1] if len(sys.argv) > 1 else "dist/wordwatch-quick-test.epub"))
+    french = len(sys.argv) > 2 and sys.argv[2] == "fr"
+    default = "dist/wordwatch-quick-test-fr.epub" if french else "dist/wordwatch-quick-test.epub"
+    build(Path(sys.argv[1] if len(sys.argv) > 1 else default), FRENCH if french else ENGLISH)

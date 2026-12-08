@@ -22,6 +22,7 @@ O Word Watch é um plugin do KOReader para quem estuda idiomas. Segure o dedo nu
 - **Só a forma exata.** Observar `run` não conta `running` nem `ran`, e `he` nunca casa dentro de `the`. Apóstrofo e hífen no meio fazem parte da palavra: `can't` e `self-aware` são palavras próprias.
 - Ele **não** afirma que você leu ou entendeu a palavra. Só registra o que foi exibido.
 - Possessivos: o dicionário do KOReader tira o `'s` da palavra selecionada, então segurar `captain's` observa `captain`, e só `captain` é contado.
+- Francês: o idioma do livro escolhe as regras. O artigo ou pronome com apóstrofo é separado, então observar `homme` também conta `l'homme`, e `aujourd'hui` continua uma palavra só.
 
 ## Compatibilidade
 
@@ -32,7 +33,7 @@ O Word Watch é um plugin do KOReader para quem estuda idiomas. Segure o dedo nu
 | Kindle com KOReader v2025.08 | Testado com o livro de teste |
 | Kobo e outros aparelhos | Ainda não testado; [relatos são bem-vindos](../../issues) |
 | Modo rolagem, duas páginas, EPUB de layout fixo, PDF, CBZ, livro escaneado | Não conta; o menu explica o motivo |
-| Idiomas | Inglês (alfabeto latino) |
+| Idiomas | Inglês e francês; outros idiomas de alfabeto latino usam as regras do inglês, sem teste |
 
 ## Instalar
 
@@ -41,11 +42,12 @@ O Word Watch é um plugin do KOReader para quem estuda idiomas. Segure o dedo nu
 3. Descompacte e copie a pasta `wordwatch.koplugin` para a pasta `plugins` do KOReader. No Kindle é `koreader/plugins/`.
 4. Reinicie o KOReader.
 
-Para testar, abra o `wordwatch-quick-test.epub` da release. É uma historinha inventada que usa a palavra *lantern* várias vezes.
+Para testar, abra o `wordwatch-quick-test.epub` da release, uma historinha inventada que usa a palavra *lantern* várias vezes. O `wordwatch-quick-test-fr.epub` faz o mesmo em francês, com *homme*.
 
 ## Usar
 
 - **Observar uma palavra:** segure o dedo nela e toque em **Watch word** no dicionário.
+- **Ver as palavras observadas na página:** elas aparecem sublinhadas. Para desligar, use **Underline watched words** no menu.
 - **Ver a contagem:** segure a palavra de novo; o botão mostra **Watched: N**. Toque nele para ver detalhes, **Mark learned**, **Stop watching** ou **Delete**.
 - **Lista e exportação:** menu principal → Ferramentas → **Word Watch**. **Watched words** lista tudo pela contagem. **Export CSV** e **Export JSON** gravam um arquivo na pasta de dados do KOReader, em `wordwatch/`.
 
@@ -60,7 +62,7 @@ Planejado, mas fora desta versão:
 - Ordenar a lista pelo último encontro e filtrar por livro.
 - Botões de dicionário e Vocabulary Builder nos detalhes da palavra. Por enquanto, use o próprio dicionário, que já tem o botão Add do KOReader.
 - Mostrar as contagens de rodadas anteriores depois de observar a palavra de novo. Elas ficam guardadas no banco, mas não aparecem na lista nem na exportação.
-- Sublinhar palavras observadas, frequência geral do idioma, modo rolagem, outros idiomas e agrupar formas da palavra.
+- Frequência geral do idioma, modo rolagem, mais idiomas e agrupar formas da palavra (`lantern` e `lanterns` contam separado).
 
 ## Privacidade
 

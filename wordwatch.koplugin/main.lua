@@ -2,6 +2,7 @@
 local ButtonDialog = require("ui/widget/buttondialog")
 local ConfirmBox = require("ui/widget/confirmbox")
 local DataStorage = require("datastorage")
+local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
 local Menu = require("ui/widget/menu")
 local logger = require("logger")
@@ -15,6 +16,7 @@ local T = require("ffi/util").template
 local Document = require("wordwatch/document")
 local English = require("wordwatch/languages/english")
 local Export = require("wordwatch/export")
+local Languages = require("wordwatch/languages")
 local Store = require("wordwatch/store")
 local Tracker = require("wordwatch/tracker")
 
@@ -81,9 +83,14 @@ end
 -- Hash the whole file in slices between UI ticks, so identical copies keep
 -- one identity without blocking the first page.
 function WordWatch:onReaderReady()
+	-- The book's language is known only once the reader is ready.
+	local props = self.ui.doc_props
+	self.language = Languages.forBook(props and props.language)
 	if self.unavailable then
 		return
 	end
+	self.tracker.language = self.language
+	self.ui.view:registerViewModule("wordwatch", self)
 	local file = io.open(self.ui.document.file, "rb")
 	if not file then
 		return
@@ -109,6 +116,8 @@ end
 
 function WordWatch:schedule()
 	self.generation = self.generation + 1
+	-- Underlines belong to the page they were read on.
+	self.underlined = nil
 	if self.pending then
 		UIManager:unschedule(self.pending)
 	end
@@ -132,7 +141,7 @@ WordWatch.onDocumentRerendered = WordWatch.schedule
 -- this generation stale, and its result is dropped. Without a generation the
 -- slices run at once and nothing can make them stale.
 function WordWatch:collect(generation, active, done)
-	local created, task = pcall(Document.collect, self.ui, English, active)
+	local created, task = pcall(Document.collect, self.ui, self.language or English, active)
 	if not created then
 		return done(nil, task)
 	end
@@ -174,13 +183,54 @@ function WordWatch:scan(generation)
 		if not ok then
 			self:warn(T(_("Word Watch could not save this page: %1"), tostring(record_err)))
 		end
+		self:underline(rows)
 	end)
+end
+
+function WordWatch:underlining()
+	return not G_reader_settings:isFalse("wordwatch_underline")
+end
+
+function WordWatch:boxes(row)
+	local ok, boxes = pcall(self.ui.document.getScreenBoxesFromPositions, self.ui.document, row.start, row.finish, true)
+	return ok and boxes or {}
+end
+
+-- Keep the page's occurrences and refresh only the area they cover.
+function WordWatch:underline(rows)
+	self.underlined = rows
+	if not self:underlining() then
+		return
+	end
+	local region
+	for _, row in ipairs(rows) do
+		for _, box in ipairs(self:boxes(row)) do
+			region = region and region:combine(Geom:new(box)) or Geom:new(box)
+		end
+	end
+	if region then
+		UIManager:setDirty(self.ui.view.dialog, "ui", region)
+	end
+end
+
+-- Called by ReaderView after the page is drawn.
+function WordWatch:paintTo(bb, x, y)
+	if not self.underlined or not self:underlining() then
+		return
+	end
+	for _, row in ipairs(self.underlined) do
+		for _, box in ipairs(self:boxes(row)) do
+			if box.h ~= 0 then
+				self.ui.view:drawHighlightRect(bb, x, y, box, "underscore")
+			end
+		end
+	end
 end
 
 function WordWatch:find(word)
 	local rows = self.store and self.store:list()
 	for _, row in ipairs(rows or {}) do
-		if row.word == word and row.language == English.code then
+		if row.word == word and row.language == (self.language or English).code then
 			return row
 		end
 	end
@@ -205,6 +255,10 @@ function WordWatch:watch(word)
 				or T(_("Could not watch “%1”: %2"), word, tostring(watch_err)),
 			timeout = ok and 2 or nil,
 		}))
+		if ok then
+			-- Read the page again so the new word is underlined right away.
+			self:schedule()
+		end
 	end)
 end
 
@@ -285,7 +339,7 @@ function WordWatch:onDictButtonsReady(popup, buttons)
 	if not self.store and self.unavailable then
 		self:warn(self.unavailable)
 	end
-	local word = English.normalize(popup.word or "")
+	local word = (self.language or English).normalize(popup.word or "")
 	if not word then
 		return
 	end
@@ -409,6 +463,16 @@ function WordWatch:addToMainMenu(menu_items)
 					end,
 					callback = function()
 						self:export("json")
+					end,
+				},
+				{
+					text = _("Underline watched words"),
+					checked_func = function()
+						return self:underlining()
+					end,
+					callback = function()
+						G_reader_settings:flipNilOrTrue("wordwatch_underline")
+						UIManager:setDirty(self.ui.view.dialog, "ui")
 					end,
 				},
 				{

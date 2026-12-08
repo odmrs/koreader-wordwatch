@@ -22,6 +22,7 @@ format-check:
 
 fixture:
 	python3 scripts/make_fixture.py dist/wordwatch-quick-test.epub
+	python3 scripts/make_fixture.py dist/wordwatch-quick-test-fr.epub fr
 
 package:
 	python3 scripts/package.py dist

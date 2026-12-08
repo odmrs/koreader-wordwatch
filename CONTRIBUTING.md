@@ -17,7 +17,7 @@ A language module lives in `wordwatch.koplugin/wordwatch/languages/` and exposes
 - `normalize(text)`: returns the normalized word, or `nil` and an error when `text` is not a single word.
 - `tokens(text)`: returns a list of `{ word, start, finish }`, with byte positions in `text`.
 
-Add tests for its word boundaries, as `tests/test_core.lua` does for English.
+Register it in `wordwatch.koplugin/wordwatch/languages.lua`, so books tagged with that language use it. A token may also carry `unit_start` and `skip` when the word starts inside the engine's word, as French does after `l'`. Add tests for its word boundaries, as `tests/test_core.lua` does for English and French.
 
 ## Reporting device results
 

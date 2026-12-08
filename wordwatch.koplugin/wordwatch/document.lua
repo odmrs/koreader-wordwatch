@@ -176,6 +176,14 @@ function Document.collect(ui, language, active)
 			if active[token.word] then
 				budget()
 				local start, finish = starts[token.start], ends[token.finish]
+				-- An elided French word ("l'homme") starts inside the engine's word:
+				-- step over the prefix one character at a time.
+				if not start and token.unit_start and starts[token.unit_start] then
+					start = starts[token.unit_start]
+					for _ = 1, token.skip do
+						start = start and d:getNextVisibleChar(start)
+					end
+				end
 				if
 					start
 					and finish
@@ -185,7 +193,7 @@ function Document.collect(ui, language, active)
 				then
 					local a = d.getNormalizedXPointer and d:getNormalizedXPointer(start) or start
 					local b = d.getNormalizedXPointer and d:getNormalizedXPointer(finish) or finish
-					result[#result + 1] = { word = token.word, anchor = a .. "|" .. b }
+					result[#result + 1] = { word = token.word, anchor = a .. "|" .. b, start = start, finish = finish }
 				end
 			end
 		end

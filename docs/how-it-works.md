@@ -36,7 +36,13 @@ When you tap **Watch word**, the visible page is read first. Its occurrences of 
 
 The English module keeps letters with Latin-script case folding, so `Lantern` and `lantern` are one word. Internal apostrophes and hyphens are part of a word (`can't`, `self-aware`); a soft hyphen is ignored; `--` separates words. A word mixed with another script or with digits is skipped as a whole, so `he` is never found inside `he中文`. Forms of a word are not grouped: `lantern` and `lanterns` are counted separately.
 
+**French** uses the same rules, then splits an elided article or pronoun (`l'`, `d'`, `j'`, `qu'`, `jusqu'`…) from the word after it, so `l'homme` counts as `homme`. Words where the apostrophe belongs, such as `aujourd'hui`, stay whole. The engine sees `l'homme` as one word, so the plugin steps over the prefix character by character to anchor `homme` alone. The book's language tag picks the module; books in other languages use the English rules.
+
 A new language is a module with `code`, `normalize(text)` and `tokens(text)`. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Underlines
+
+The plugin registers itself as a view module, so KOReader calls it after drawing each page. It underlines the watched occurrences found by the last read of that page with KOReader's own `underscore` highlight style. When the page read finishes, only the area of those words is refreshed, which keeps e-ink flashing to a minimum. A page turn clears the underlines until the new page has been read.
 
 ## Storage
 
@@ -63,4 +69,4 @@ CSV and JSON exports are written to a temporary file and then renamed, so a fail
 - `tests/test_core.lua`: word splitting and exports.
 - `tests/test_store.lua`: the database, with real SQLite: duplicates, rounds, rollback, locks and damaged files.
 - `tests/test_plugin.lua` and `tests/test_ui.lua`: the page reader and the plugin's lifecycle, with stand-ins for KOReader.
-- `tests/engine.lua`: the page reader against KOReader's real engine, including font changes and reopening.
+- `tests/engine.lua` and `tests/engine_fr.lua`: the page reader against KOReader's real engine, in English and French, including font changes and reopening.

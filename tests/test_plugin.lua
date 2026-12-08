@@ -2,9 +2,10 @@
 local English = require("wordwatch/languages/english")
 
 -- CRe's comparator returns positive when its second argument is later.
-local function reader()
-	local text = "First can't self-aware he中文. lantern lantern Last"
-	local pieces = { "First", "can", "t", "self", "aware", "he", "文", "lantern", "lantern", "Last" }
+local function reader(text, pieces, second_page)
+	text = text or "First can't self-aware he中文. lantern lantern Last"
+	pieces = pieces or { "First", "can", "t", "self", "aware", "he", "文", "lantern", "lantern", "Last" }
+	second_page = second_page or 8
 	local words, p = {}, 1
 	for _, piece in ipairs(pieces) do
 		local s, e = assert(text:find(piece, p, true))
@@ -36,7 +37,7 @@ local function reader()
 		return 0
 	end
 	function d:getPageXPointer(n)
-		return tostring(n == 1 and 1 or words[8][1])
+		return tostring(n == 1 and 1 or words[second_page][1])
 	end
 	function d:compareXPointers(a, b)
 		return tonumber(b) - tonumber(a)
@@ -94,8 +95,8 @@ local function reader()
 	return { document = d, rolling = {}, view = { view_mode = "page", dimen = { w = 600, h = 800 } } }
 end
 
-local function collect(ui, active)
-	local task = require("wordwatch/document").collect(ui, English, active)
+local function collect(ui, active, language)
+	local task = require("wordwatch/document").collect(ui, language or English, active)
 	local turns = 0
 	while coroutine.status(task) ~= "dead" do
 		turns = turns + 1
@@ -165,6 +166,19 @@ return function(test, equal)
 		end
 		assert(not adapter.reflowable(ui.document))
 	end)
+	test("an elided French word is anchored on its own letters inside the engine's word", function()
+		local French = require("wordwatch/languages/french")
+		local text = "Voici l'homme et l'homme. Fin"
+		local ui = reader(text, { "Voici", "l'homme", "et", "l'homme", "Fin" }, 5)
+		local rows = collect(ui, { homme = true }, French)
+		equal(#rows, 2)
+		for _, row in ipairs(rows) do
+			equal(row.word, "homme")
+			equal(ui.document:getTextFromXPointers(row.start, row.finish), "homme")
+		end
+		assert(rows[1].anchor ~= rows[2].anchor)
+	end)
+
 	test("an empty cursor at either end of the book keeps the first and last words", function()
 		-- CRe returns "" rather than nil when no character precedes or follows.
 		local ui = reader()
