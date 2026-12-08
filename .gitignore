@@ -1,0 +1,5 @@
+.deps/
+dist/
+*.sqlite3*
+*.epub
+.DS_Store
