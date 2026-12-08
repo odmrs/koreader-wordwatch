@@ -47,7 +47,7 @@ Para testar, abra o `wordwatch-quick-test.epub` da release, uma historinha inven
 ## Usar
 
 - **Observar uma palavra:** segure o dedo nela e toque em **Watch word** no dicionário. Se você selecionou arrastando, como em `l'homme`, o botão aparece no menu de seleção.
-- **Ver as palavras observadas na página:** elas aparecem sublinhadas. Para desligar, use **Underline watched words** no menu.
+- **Ver as palavras observadas na página:** elas ganham um sublinhado tracejado, diferente dos destaques. Para desligar, use **Underline watched words** no menu.
 - **Ver a contagem:** segure a palavra de novo; o botão mostra **Watched: N**. Toque nele para ver detalhes, **Mark learned**, **Stop watching** ou **Delete**.
 - **Lista e exportação:** menu principal → Ferramentas → **Word Watch**. **Watched words** lista tudo pela contagem. **Export CSV** e **Export JSON** gravam um arquivo na pasta de dados do KOReader, em `wordwatch/`.
 
