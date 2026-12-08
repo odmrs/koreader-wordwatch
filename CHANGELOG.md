@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.1.0 — 2026-12-08
 
 First prerelease.
 
@@ -11,4 +11,4 @@ First prerelease.
 - English (Latin script) exact-form matching.
 - Reflowable EPUB in single-page view only.
 - Soft hyphens stay inside a word, and `--` separates words.
-- Not yet tested on an e-reader. Menus and buttons were tested only with stand-ins.
+- Tested on a Kindle with KOReader v2025.08; other devices not yet tested.

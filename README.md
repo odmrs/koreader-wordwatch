@@ -29,7 +29,8 @@ It is an independent community plugin, not part of KOReader and not endorsed by 
 |---|---|
 | Reflowable EPUB, single-page view | Supported |
 | KOReader v2025.08 and v2026.07.1 | Page reading tested against the real rendering engine on Linux arm64; menus and buttons tested only with stand-ins |
-| Kindle, Kobo and other devices | **Not yet tested on a device** |
+| Kindle with KOReader v2025.08 | Tested with the quick-test book |
+| Kobo and other devices | Not tested yet; [reports welcome](../../issues) |
 | Scroll mode, two-page view, fixed-layout EPUB, PDF, CBZ, scanned books | Not counted; the menu says why |
 | Languages | English (Latin script) |
 

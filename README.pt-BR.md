@@ -29,7 +29,8 @@ O Word Watch é um plugin do KOReader para quem estuda idiomas. Segure o dedo nu
 |---|---|
 | EPUB refluível, uma página por vez | Suportado |
 | KOReader v2025.08 e v2026.07.1 | Leitura das páginas testada com o motor real em Linux arm64; menus e botões testados só com substitutos |
-| Kindle, Kobo e outros aparelhos | **Ainda não testado em aparelho** |
+| Kindle com KOReader v2025.08 | Testado com o livro de teste |
+| Kobo e outros aparelhos | Ainda não testado; [relatos são bem-vindos](../../issues) |
 | Modo rolagem, duas páginas, EPUB de layout fixo, PDF, CBZ, livro escaneado | Não conta; o menu explica o motivo |
 | Idiomas | Inglês (alfabeto latino) |
 
