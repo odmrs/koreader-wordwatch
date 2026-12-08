@@ -1,10 +1,13 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local Blitbuffer = require("ffi/blitbuffer")
 local ButtonDialog = require("ui/widget/buttondialog")
 local ConfirmBox = require("ui/widget/confirmbox")
 local DataStorage = require("datastorage")
+local Screen = require("device").screen
 local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
 local Menu = require("ui/widget/menu")
+local Size = require("ui/size")
 local logger = require("logger")
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
@@ -208,7 +211,9 @@ function WordWatch:underline(rows)
 	local region
 	for _, row in ipairs(rows) do
 		for _, box in ipairs(self:boxes(row)) do
-			region = region and region:combine(Geom:new(box)) or Geom:new(box)
+			-- The line sits on the box's last row and is thicker than one pixel.
+			local area = Geom:new({ x = box.x, y = box.y, w = box.w, h = box.h + Size.line.thick })
+			region = region and region:combine(area) or area
 		end
 	end
 	if region then
@@ -216,15 +221,20 @@ function WordWatch:underline(rows)
 	end
 end
 
--- Called by ReaderView after the page is drawn.
+-- Called by ReaderView after the page is drawn. The line is dashed, so it
+-- never looks like a highlight drawn with KOReader's solid underline.
 function WordWatch:paintTo(bb, x, y)
 	if not self.underlined or not self:underlining() then
 		return
 	end
+	local dash, gap, thick = Screen:scaleBySize(6), Screen:scaleBySize(4), Size.line.thick
 	for _, row in ipairs(self.underlined) do
 		for _, box in ipairs(self:boxes(row)) do
 			if box.h ~= 0 then
-				self.ui.view:drawHighlightRect(bb, x, y, box, "underscore")
+				local left, right, bottom = x + box.x, x + box.x + box.w, y + box.y + box.h - 1
+				for at = left, right - 1, dash + gap do
+					bb:paintRect(at, bottom, math.min(dash, right - at), thick, Blitbuffer.COLOR_BLACK)
+				end
 			end
 		end
 	end

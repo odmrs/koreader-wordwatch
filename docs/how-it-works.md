@@ -42,7 +42,7 @@ A new language is a module with `code`, `normalize(text)` and `tokens(text)`. Se
 
 ## Underlines
 
-The plugin registers itself as a view module, so KOReader calls it after drawing each page. It underlines the watched occurrences found by the last read of that page with KOReader's own `underscore` highlight style. When the page read finishes, only the area of those words is refreshed, which keeps e-ink flashing to a minimum. A page turn clears the underlines until the new page has been read.
+The plugin registers itself as a view module, so KOReader calls it after drawing each page. It underlines the watched occurrences found by the last read of that page with a dashed line, so they never look like a highlight drawn with KOReader's solid underline. When the page read finishes, only the area of those words is refreshed, which keeps e-ink flashing to a minimum. A page turn clears the underlines until the new page has been read.
 
 ## Storage
 

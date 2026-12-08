@@ -106,6 +106,15 @@ local function harness(options)
 			end,
 		},
 		["lua-ljsqlite3/init"] = SQLite,
+		["ffi/blitbuffer"] = { COLOR_BLACK = "black" },
+		["device"] = {
+			screen = {
+				scaleBySize = function(_, n)
+					return n
+				end,
+			},
+		},
+		["ui/size"] = { line = { thick = 2 } },
 		["ui/geometry"] = {
 			new = function(_, rect)
 				function rect.combine(a, b)
@@ -171,13 +180,10 @@ local function harness(options)
 		package.loaded[name] = saved[name]
 	end
 	local registered
-	local drawn, modules = {}, {}
+	local modules = {}
 	local view = { dialog = {} }
 	function view:registerViewModule(name, module)
 		modules[name] = module
-	end
-	function view:drawHighlightRect(_, _, _, rect, drawer)
-		drawn[#drawn + 1] = { rect = rect, drawer = drawer }
 	end
 	local highlight_buttons = {}
 	local highlight = {}
@@ -209,7 +215,6 @@ local function harness(options)
 		queue = queue,
 		dir = dir,
 		registered = registered,
-		drawn = drawn,
 		dirty = dirty,
 		modules = modules,
 	}
@@ -229,12 +234,20 @@ local function harness(options)
 			return closed
 		end
 	end
+	-- Paint the page and return the underlined boxes, each with its dashes.
 	function h.paint()
-		for i = #drawn, 1, -1 do
-			drawn[i] = nil
+		local lines = {}
+		local bb = {}
+		function bb.paintRect(_, x, y, w, height, color)
+			local line = lines[#lines]
+			if not line or line.y ~= y or x < line.dashes[#line.dashes].x then
+				line = { y = y, dashes = {} }
+				lines[#lines + 1] = line
+			end
+			line.dashes[#line.dashes + 1] = { x = x, w = w, h = height, color = color }
 		end
-		plugin:paintTo({}, 0, 0)
-		return drawn
+		plugin:paintTo(bb, 0, 0)
+		return lines
 	end
 	function h.run()
 		local guard = 0
@@ -433,9 +446,20 @@ return function(test, equal)
 		h.run()
 		h.plugin:onPageUpdate()
 		h.run()
-		local drawn = h.paint()
-		equal(#drawn, 2)
-		equal(drawn[1].drawer, "underscore")
+		-- Dashed, so it never looks like KOReader's solid highlight underline.
+		local lines = h.paint()
+		equal(#lines, 2)
+		local dashes = lines[1].dashes
+		assert(#dashes > 1, "the underline is not dashed")
+		equal(lines[1].y, 10 + 12 - 1)
+		for i, dash in ipairs(dashes) do
+			equal(dash.color, "black")
+			equal(dash.h, 2)
+			assert(dash.x >= 2 and dash.x + dash.w <= 2 + 20, "a dash leaves the word")
+			if i > 1 then
+				assert(dash.x > dashes[i - 1].x + dashes[i - 1].w, "no gap between dashes")
+			end
+		end
 		local region = h.dirty[#h.dirty].region
 		equal(region.x, 2)
 		equal(region.w, 3 + 20 - 2)

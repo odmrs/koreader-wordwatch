@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 — 2026-12-08
+
+- Watched words get a dashed underline, so they never look like a highlight drawn with KOReader's solid underline.
+
 ## 0.2.0 — 2026-12-08
 
 - Watched words are underlined on the page, with KOReader's own underline style. It can be turned off in the menu.
